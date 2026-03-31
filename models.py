@@ -1,0 +1,174 @@
+from datetime import datetime
+import hashlib
+import secrets
+import os
+
+from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname
+
+
+class ValidationError(Exception):
+    pass
+
+class User:
+    # _id_counter = 0
+
+    _counter_file = "account_counter.txt"
+
+    @classmethod
+    def _get_next_id(cls):
+        if os.path.exists(cls._counter_file):
+            try:
+                with open(cls._counter_file, 'r') as f:
+                    current = int(f.read().strip())
+            except (ValueError, IOError):
+                current = 0
+        else:
+            current = 0
+
+        next_id = current + 1
+        with open(cls._counter_file, 'w') as f:
+            f.write(str(next_id))
+
+        return next_id
+
+    def __init__(
+            self,
+            fullname: str,
+            username: str,
+            password: str,
+            email: str,
+            phone_number: str = "Номер не привязан к аккаунту",
+    ) -> None:
+        self.id = self._get_next_id()
+        self.fullname = fullname
+        self.username = username
+        self.created_at = datetime.now().isoformat()
+        self.password = password
+        self.email = email
+        self.phone_number = phone_number
+
+    def __str__(self) -> str:
+        return self.fullname
+
+    def _hash_password(self, password: str) -> str:
+        salt = secrets.token_hex(16)
+        salted_password = password + salt
+        password_hash = hashlib.sha256(salted_password.encode()).hexdigest()
+
+        return f"{salt}:{password_hash}"
+
+    def verify_password(self, password: str) -> bool:
+        if not self.password:
+            return False
+
+        salt, hash_value = self.password.split(':')
+        salted_password = password + salt
+        calculated_hash = hashlib.sha256(salted_password.encode()).hexdigest()
+
+        return calculated_hash == hash_value
+
+    @property
+    def phone_number(self):
+        return self._phone_number
+
+    @phone_number.setter
+    def phone_number(self, value: str) -> None:
+        if is_valid_phone_number(value):
+            self._phone_number = value
+        else:
+            raise ValidationError("Номер должен быть в формате +7XXXXXXXXXX")
+
+    @property
+    def email(self):
+        return self._email
+
+    @email.setter
+    def email(self, value: str) -> None:
+        if is_valid_email(value):
+            self._email = value
+        else:
+            raise ValidationError("Неверно введен email")
+
+    @property
+    def password(self):
+        return self._password
+
+    @password.setter
+    def password(self, value: str) -> None:
+        if is_valid_lenght(value, 5, 20):
+            self._password = self._hash_password(value)
+        else:
+            raise ValidationError("Длина пароля меньше 5 или больше 20")
+
+    @property
+    def username(self):
+        return self._username
+
+    @username.setter
+    def username(self, value: str) -> None:
+        if is_valid_lenght(value, 2, 15):
+            self._username = value
+        else:
+            raise ValidationError("Длина никнейма меньше 2 или больше 15")
+
+    @property
+    def fullname(self):
+        return self._fullname
+
+    @fullname.setter
+    def fullname(self, value: str) -> None:
+        if is_valid_fullname(value):
+            self._fullname = value
+        else:
+            raise ValidationError("Неверный формат. Пример: Иванов Иван")
+
+class Account:
+    _id_counter = 0
+    VALID_CURRENCIES = {"RUB", "USD", "YUN"}
+
+    def __init__(
+            self,
+            user_id: str,
+            currency: str = "RUB",
+            balance: float = 0
+    ) -> None:
+        self.id = User._id_counter
+        Account._id_counter += 1
+        self.user_id = user_id
+        self.balance = balance
+        self.currency = currency
+        self.created_at = datetime.now()
+
+    @property
+    def currency(self):
+        return self._currency
+
+    @currency.setter
+    def currency(self, value: str) -> None:
+        if value not in self.VALID_CURRENCIES:
+            raise ValueError(f"Currency must be one of {self.VALID_CURRENCIES}")
+        self._currency = value
+
+
+class Transaction:
+    _id_counter = 0
+
+    def __init__(
+            self,
+            from_account: int,
+            to_account: int,
+            amount: float,
+            type: str,
+            status: bool,
+            description: str = "Сообщение пустое"
+    ) -> None:
+        self.id = User._id_counter
+        Transaction._id_counter += 1
+        self.from_account = from_account
+        self.to_account = to_account
+        self.amount = amount
+        self.type = type
+        self.status = status
+        self.description = description
+        self.timestamp = datetime.now()
+
