@@ -1,5 +1,5 @@
 import re
-
+import hashlib
 
 def is_valid_phone_number(phone_number: str) -> bool:
     return bool(re.match(r'^\+7\d{10}$', phone_number))
@@ -21,3 +21,11 @@ def is_valid_fullname(fullname: str) -> bool:
         return False
 
     return True
+
+def verify_password(hash_pasword: str, password: str) -> bool:
+
+    salt, hash_value = hash_pasword.split(':')
+    salted_password = password + salt
+    calculated_hash = hashlib.sha256(salted_password.encode()).hexdigest()
+
+    return calculated_hash == hash_value

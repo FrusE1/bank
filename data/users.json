@@ -1,1 +1,22 @@
-{"id": 6, "_fullname": "Иванов Иван", "_username": "Иваныч", "created_at": "2026-03-31T18:19:07.108055", "_password": "2a77ad35abd29df1f156699f4e548658:b819a8dece2e5c7abc9b7cf9b88a6e11acf79663a8108a0131f8c1bb0433742f", "_email": "ivan@mail.ru", "_phone_number": "+71234567891"}
+{
+  "users": [
+    {
+      "id": 15,
+      "_fullname": "Иванов Иван",
+      "_username": "Иваныч",
+      "created_at": "2026-04-08T18:27:40.234603",
+      "_password": "1c05fb6499cbf8e3b1dc42bb0235792e:f87a241325c2a1ad48f64bef92fc21e1e467aca97b6a4dd46f29b44e7e4f0ee9",
+      "_email": "ivan@mail.ru",
+      "_phone_number": "+71234567890"
+    },
+    {
+      "id": 17,
+      "_fullname": "Глеб Дуров",
+      "_username": "Глебов",
+      "created_at": "2026-04-08T18:29:49.805736",
+      "_password": "cea5d25cd96b68d1a24c7e0ab5e183df:218e04275edcba8f6679440f49ca4f6753c26924e456552319d2d85f9c24af94",
+      "_email": "gleb@mail.ru",
+      "_phone_number": "+72345678901"
+    }
+  ]
+}

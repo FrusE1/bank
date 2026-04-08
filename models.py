@@ -2,6 +2,7 @@ from datetime import datetime
 import hashlib
 import secrets
 import os
+from typing import Callable
 
 from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname
 
@@ -10,9 +11,7 @@ class ValidationError(Exception):
     pass
 
 class User:
-    # _id_counter = 0
-
-    _counter_file = "account_counter.txt"
+    _counter_file = "user_counter.txt"
 
     @classmethod
     def _get_next_id(cls):
@@ -56,16 +55,6 @@ class User:
         password_hash = hashlib.sha256(salted_password.encode()).hexdigest()
 
         return f"{salt}:{password_hash}"
-
-    def verify_password(self, password: str) -> bool:
-        if not self.password:
-            return False
-
-        salt, hash_value = self.password.split(':')
-        salted_password = password + salt
-        calculated_hash = hashlib.sha256(salted_password.encode()).hexdigest()
-
-        return calculated_hash == hash_value
 
     @property
     def phone_number(self):
@@ -123,8 +112,26 @@ class User:
             raise ValidationError("Неверный формат. Пример: Иванов Иван")
 
 class Account:
-    _id_counter = 0
     VALID_CURRENCIES = {"RUB", "USD", "YUN"}
+
+    _counter_file = "account_counter.txt"
+
+    @classmethod
+    def _get_next_id(cls) -> int:
+        if os.path.exists(cls._counter_file):
+            try:
+                with open(cls._counter_file, 'r') as f:
+                    current = int(f.read().strip())
+            except (ValueError, IOError):
+                current = 0
+        else:
+            current = 0
+
+        next_id = current + 1
+        with open(cls._counter_file, 'w') as f:
+            f.write(str(next_id))
+
+        return next_id
 
     def __init__(
             self,
@@ -132,8 +139,7 @@ class Account:
             currency: str = "RUB",
             balance: float = 0
     ) -> None:
-        self.id = User._id_counter
-        Account._id_counter += 1
+        self.id = self._get_next_id()
         self.user_id = user_id
         self.balance = balance
         self.currency = currency
@@ -172,3 +178,34 @@ class Transaction:
         self.description = description
         self.timestamp = datetime.now()
 
+class ClickableText:
+    def __init__(self):
+        self.actions = {}
+        self.next_id = 1
+
+    def add(self, text: str, action: Callable) -> int:
+        action_id = self.next_id
+        self.actions[action_id] = action
+        self.next_id += 1
+        print(f"[{action_id}] {text}")
+        return action_id
+
+    def wait_for_click(self)-> None:
+        while True:
+            try:
+                choice = input("\nВведите номер действия (0 - выход): ")
+                if choice == '0':
+                    break
+
+                action_id = int(choice)
+                if action_id in self.actions:
+                    action = self.actions[action_id]
+                    action()
+                else:
+                    print(f"Неверный номер. Доступны: {list(self.actions.keys())}")
+            except ValueError:
+                print("Пожалуйста, введите число")
+            except ValidationError as error:
+                print(print(f"Ошибка: {error}"))
+            except KeyboardInterrupt:
+                break

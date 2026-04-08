@@ -1,7 +1,10 @@
-from models import User
+from models import User, ClickableText
 import json
 
-def registration():
+from utils import verify_password
+
+
+def registration() -> None:
     fullname = input("Введите фамилию и имя в формате '[фамилия] [имя]': ")
     username = input("Введите никнейм (диапазон длины от 2 до 15): ")
     email = input("Введите почту email: ")
@@ -10,12 +13,26 @@ def registration():
 
     user = User(fullname, username, password, email, phone_number)
 
-    json_string = json.dumps(user.__dict__, ensure_ascii=False)
-    print(json_string)
+    with open('data/users.json', 'r', encoding='utf-8') as file:
+        data = json.load(file)
 
-    # Запись в файл
+    data["users"].append(user.__dict__)
+
     with open('data/users.json', 'w', encoding='utf-8') as file:
-        json.dump(user.__dict__, file, ensure_ascii=False)
-        # json.dump(data, file, ensure_ascii=False, indent=4)
+        json.dump(data, file, ensure_ascii=False, indent = 2)
 
-registration()
+    menu = ClickableText()
+    menu.add("Открыть счет", login)
+
+
+def login() -> None:
+    email = input("Введите логин (почта): ")
+    password = input("Введите пароль: ")
+
+    with open('data/users.json', 'r', encoding='utf-8') as file:
+        users = json.load(file)
+
+    for user in users["users"]:
+        if user["_email"] == email:
+            if verify_password(user["_password"], password):
+                print("Пользователь найден")
