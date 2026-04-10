@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    {
+      "id": 7,
+      "user_id": 15,
+      "balance": 0,
+      "_currency": "RUB",
+      "created_at": "2026-04-10T21:20:15.985619"
+    }
+  ]
+}

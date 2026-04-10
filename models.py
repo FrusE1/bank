@@ -3,6 +3,7 @@ import hashlib
 import secrets
 import os
 from typing import Callable
+from dataclasses import dataclass
 
 from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname
 
@@ -143,7 +144,7 @@ class Account:
         self.user_id = user_id
         self.balance = balance
         self.currency = currency
-        self.created_at = datetime.now()
+        self.created_at = datetime.now().isoformat()
 
     @property
     def currency(self):
@@ -178,14 +179,22 @@ class Transaction:
         self.description = description
         self.timestamp = datetime.now()
 
+@dataclass
+class ActionInfo:
+    """Хранит информацию о действии"""
+    text: str
+    action: Callable
+    args: tuple
+    kwargs: dict
+
 class ClickableText:
     def __init__(self):
-        self.actions = {}
+        self.actions: dict[int, ActionInfo] = {}
         self.next_id = 1
 
-    def add(self, text: str, action: Callable) -> int:
+    def add(self, text: str, action: Callable, *args, **kwargs) -> int:
         action_id = self.next_id
-        self.actions[action_id] = action
+        self.actions[action_id] = ActionInfo(text, action, args, kwargs)
         self.next_id += 1
         print(f"[{action_id}] {text}")
         return action_id
@@ -199,13 +208,13 @@ class ClickableText:
 
                 action_id = int(choice)
                 if action_id in self.actions:
-                    action = self.actions[action_id]
-                    action()
+                    info = self.actions[action_id]
+                    info.action(*info.args, **info.kwargs)
                 else:
                     print(f"Неверный номер. Доступны: {list(self.actions.keys())}")
             except ValueError:
                 print("Пожалуйста, введите число")
             except ValidationError as error:
-                print(print(f"Ошибка: {error}"))
+                print(print(f"{error}"))
             except KeyboardInterrupt:
                 break

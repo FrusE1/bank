@@ -1,3 +1,4 @@
+from admin import create_account
 from models import User, ClickableText
 import json
 
@@ -22,7 +23,8 @@ def registration() -> None:
         json.dump(data, file, ensure_ascii=False, indent = 2)
 
     menu = ClickableText()
-    menu.add("Открыть счет", login)
+    menu.add("Открыть счет", create_account)
+    menu.wait_for_click()
 
 
 def login() -> None:
@@ -35,4 +37,6 @@ def login() -> None:
     for user in users["users"]:
         if user["_email"] == email:
             if verify_password(user["_password"], password):
-                print("Пользователь найден")
+                menu = ClickableText()
+                menu.add("Открыть счет", create_account, user["id"])
+                menu.wait_for_click()
