@@ -1,5 +1,6 @@
 import re
 import hashlib
+import json
 
 def is_valid_phone_number(phone_number: str) -> bool:
     return bool(re.match(r'^\+7\d{10}$', phone_number))
@@ -29,3 +30,11 @@ def verify_password(hash_pasword: str, password: str) -> bool:
     calculated_hash = hashlib.sha256(salted_password.encode()).hexdigest()
 
     return calculated_hash == hash_value
+
+def get_id(path: str = "", id: str = "-1") -> str:
+    if  id == "-1":
+        with open(path, 'r', encoding='utf-8') as file:
+            data = json.load(file)
+        return data[next(iter(data))][-1]["id"] + 1
+    else:
+        return id

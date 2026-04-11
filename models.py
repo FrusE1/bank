@@ -5,7 +5,7 @@ import os
 from typing import Callable
 from dataclasses import dataclass
 
-from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname
+from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname, get_id
 
 
 class ValidationError(Exception):
@@ -14,22 +14,22 @@ class ValidationError(Exception):
 class User:
     _counter_file = "user_counter.txt"
 
-    @classmethod
-    def _get_next_id(cls):
-        if os.path.exists(cls._counter_file):
-            try:
-                with open(cls._counter_file, 'r') as f:
-                    current = int(f.read().strip())
-            except (ValueError, IOError):
-                current = 0
-        else:
-            current = 0
-
-        next_id = current + 1
-        with open(cls._counter_file, 'w') as f:
-            f.write(str(next_id))
-
-        return next_id
+    # @classmethod
+    # def _get_next_id(cls):
+    #     if os.path.exists(cls._counter_file):
+    #         try:
+    #             with open(cls._counter_file, 'r') as f:
+    #                 current = int(f.read().strip())
+    #         except (ValueError, IOError):
+    #             current = 0
+    #     else:
+    #         current = 0
+    #
+    #     next_id = current + 1
+    #     with open(cls._counter_file, 'w') as f:
+    #         f.write(str(next_id))
+    #
+    #     return next_id
 
     def __init__(
             self,
@@ -37,12 +37,14 @@ class User:
             username: str,
             password: str,
             email: str,
-            phone_number: str = "Номер не привязан к аккаунту",
+            phone_number: str,
+            id: str = "-1",
+            created_at = ""
     ) -> None:
-        self.id = self._get_next_id()
+        self.id = id
         self.fullname = fullname
         self.username = username
-        self.created_at = datetime.now().isoformat()
+        self.created_at = created_at
         self.password = password
         self.email = email
         self.phone_number = phone_number
@@ -56,6 +58,14 @@ class User:
         password_hash = hashlib.sha256(salted_password.encode()).hexdigest()
 
         return f"{salt}:{password_hash}"
+
+    @property
+    def id(self):
+        return self._id
+
+    @id.setter
+    def id(self, value: str = "-1") -> None:
+        self._id = get_id('data/users.json', value)
 
     @property
     def phone_number(self):
@@ -112,49 +122,81 @@ class User:
         else:
             raise ValidationError("Неверный формат. Пример: Иванов Иван")
 
+    @property
+    def created_at(self):
+        return self._created_at
+
+    @created_at.setter
+    def created_at(self, value: str) -> None:
+        if value == "":
+            self._created_at = datetime.now().isoformat()
+        else:
+            self._created_at = value
+
 class Account:
-    VALID_CURRENCIES = {"RUB", "USD", "YUN"}
+    # VALID_CURRENCIES = {"RUB", "USD", "YUN"}
 
     _counter_file = "account_counter.txt"
 
-    @classmethod
-    def _get_next_id(cls) -> int:
-        if os.path.exists(cls._counter_file):
-            try:
-                with open(cls._counter_file, 'r') as f:
-                    current = int(f.read().strip())
-            except (ValueError, IOError):
-                current = 0
-        else:
-            current = 0
-
-        next_id = current + 1
-        with open(cls._counter_file, 'w') as f:
-            f.write(str(next_id))
-
-        return next_id
+    # @classmethod
+    # def _get_next_id(cls) -> int:
+    #     if os.path.exists(cls._counter_file):
+    #         try:
+    #             with open(cls._counter_file, 'r') as f:
+    #                 current = int(f.read().strip())
+    #         except (ValueError, IOError):
+    #             current = 0
+    #     else:
+    #         current = 0
+    #
+    #     next_id = current + 1
+    #     with open(cls._counter_file, 'w') as f:
+    #         f.write(str(next_id))
+    #
+    #     return next_id
 
     def __init__(
             self,
             user_id: str,
-            currency: str = "RUB",
-            balance: float = 0
+            # currency: str = "RUB",
+            id: str = "-1",
+            balance: float = 0,
+            created_at: str = ""
     ) -> None:
-        self.id = self._get_next_id()
+        self.id = id
         self.user_id = user_id
         self.balance = balance
-        self.currency = currency
-        self.created_at = datetime.now().isoformat()
+        # self.currency = currency
+        self.created_at = created_at
 
     @property
-    def currency(self):
-        return self._currency
+    def id(self):
+        return self._id
 
-    @currency.setter
-    def currency(self, value: str) -> None:
-        if value not in self.VALID_CURRENCIES:
-            raise ValueError(f"Currency must be one of {self.VALID_CURRENCIES}")
-        self._currency = value
+    @id.setter
+    def id(self, value: str = "-1") -> None:
+        self._id = get_id('data/accounts.json', value)
+
+    @property
+    def created_at(self):
+        return self._created_at
+
+    @created_at.setter
+    def created_at(self, value: str) -> None:
+        if value == "":
+            self._created_at = datetime.now().isoformat()
+        else:
+            self._created_at = value
+
+    # @property
+    # def currency(self):
+    #     return self._currency
+    #
+    # @currency.setter
+    # def currency(self, value: str) -> None:
+    #     if value not in self.VALID_CURRENCIES:
+    #         raise ValueError(f"Currency must be one of {self.VALID_CURRENCIES}")
+    #     self._currency = value
 
 
 class Transaction:
