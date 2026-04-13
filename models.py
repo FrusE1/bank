@@ -1,18 +1,18 @@
 from datetime import datetime
 import hashlib
 import secrets
-import os
 from typing import Callable
 from dataclasses import dataclass
+from typing import List
 
-from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname, get_id
+from utils import is_valid_phone_number, is_valid_email, is_valid_lenght, is_valid_fullname, get_id, transfer_funds
 
 
 class ValidationError(Exception):
     pass
 
 class User:
-    _counter_file = "user_counter.txt"
+    # _counter_file = "user_counter.txt"
 
     # @classmethod
     # def _get_next_id(cls):
@@ -42,12 +42,12 @@ class User:
             created_at = ""
     ) -> None:
         self.id = id
-        self.fullname = fullname
-        self.username = username
-        self.created_at = created_at
-        self.password = password
-        self.email = email
-        self.phone_number = phone_number
+        self._fullname = fullname
+        self._username = username
+        self._created_at = created_at
+        self._password = password
+        self._email = email
+        self._phone_number = phone_number
 
     def __str__(self) -> str:
         return self.fullname
@@ -138,26 +138,10 @@ class Account:
 
     _counter_file = "account_counter.txt"
 
-    # @classmethod
-    # def _get_next_id(cls) -> int:
-    #     if os.path.exists(cls._counter_file):
-    #         try:
-    #             with open(cls._counter_file, 'r') as f:
-    #                 current = int(f.read().strip())
-    #         except (ValueError, IOError):
-    #             current = 0
-    #     else:
-    #         current = 0
-    #
-    #     next_id = current + 1
-    #     with open(cls._counter_file, 'w') as f:
-    #         f.write(str(next_id))
-    #
-    #     return next_id
-
     def __init__(
             self,
             user_id: str,
+            phone_numbers: List[str],
             # currency: str = "RUB",
             id: str = "-1",
             balance: float = 0,
@@ -166,8 +150,9 @@ class Account:
         self.id = id
         self.user_id = user_id
         self.balance = balance
+        self._phone_numbers = phone_numbers
         # self.currency = currency
-        self.created_at = created_at
+        self._created_at = created_at
 
     @property
     def id(self):
@@ -188,6 +173,32 @@ class Account:
         else:
             self._created_at = value
 
+    @property
+    def phone_numbers(self):
+        return self._phone_numbers
+
+    @phone_numbers.setter
+    def phone_numbers(self, value: str) -> None:
+        for phone_number in self.phone_numbers:
+            self.add_phone_number(phone_number)
+
+    def add_phone_number(self, phone_number):
+        if is_valid_phone_number(phone_number):
+            self._phone_numbers.append(phone_number)
+        else:
+            raise ValidationError("Номер должен быть в формате +7XXXXXXXXXX")
+
+    def deposit_funds(self, amount: float) -> None:
+        self.balance += amount
+
+    def withdraw_funds(self, amount: float) -> None:
+        self.balance -= amount
+
+    def transfer_funds(self, amount: float, recipient_id: str, description: str) -> None:
+        transfer_funds(self.__dict__, recipient_id, amount, description)
+
+
+
     # @property
     # def currency(self):
     #     return self._currency
@@ -207,19 +218,37 @@ class Transaction:
             from_account: int,
             to_account: int,
             amount: float,
-            type: str,
             status: bool,
-            description: str = "Сообщение пустое"
+            id:str = "-1",
+            description: str = "",
+            created_at: str = ""
     ) -> None:
-        self.id = User._id_counter
-        Transaction._id_counter += 1
+        self.id = id
         self.from_account = from_account
         self.to_account = to_account
         self.amount = amount
-        self.type = type
         self.status = status
         self.description = description
-        self.timestamp = datetime.now()
+        self._created_at = created_at
+
+    @property
+    def id(self):
+        return self._id
+
+    @id.setter
+    def id(self, value: str = "-1") -> None:
+        self._id = get_id('data/users.json', value)
+
+    @property
+    def created_at(self):
+        return self._created_at
+
+    @created_at.setter
+    def created_at(self, value: str) -> None:
+        if value == "":
+            self._created_at = datetime.now().isoformat()
+        else:
+            self._created_at = value
 
 @dataclass
 class ActionInfo:

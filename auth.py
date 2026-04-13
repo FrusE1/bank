@@ -2,7 +2,7 @@ from admin import create_account, log_in_account
 from models import User, ClickableText
 import json
 
-from utils import verify_password
+from utils import verify_password, register_data
 
 
 def registration() -> None:
@@ -14,13 +14,7 @@ def registration() -> None:
 
     user = User(fullname, username, password, email, phone_number)
 
-    with open('data/users.json', 'r', encoding='utf-8') as file:
-        data = json.load(file)
-
-    data['users'].append(user.__dict__)
-
-    with open('data/users.json', 'w', encoding='utf-8') as file:
-        json.dump(data, file, ensure_ascii=False, indent = 2)
+    register_data('data/users.json', user.__dict__)
 
     menu = ClickableText()
     menu.add("Открыть счет", create_account, user.id)
@@ -35,9 +29,8 @@ def login() -> None:
         users = json.load(file)
 
     for user in users['users']:
-        if user['_email'] == email:
-            if verify_password(user['_password'], password):
-                menu = ClickableText()
-                menu.add("Открыть счет", create_account, user['id'])
-                menu.add("Войти в свой счет", log_in_account, user['id'])
-                menu.wait_for_click()
+        if user['_email'] == email and verify_password(user['_password'], password):
+            menu = ClickableText()
+            menu.add("Открыть счет", create_account, user['id'])
+            menu.add("Войти в свой счет", log_in_account, user['id'])
+            menu.wait_for_click()
